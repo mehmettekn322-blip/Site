@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AVIS E-Arşiv</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<style>
+body{background:#eee;font-family:Arial;margin:0;padding:20px;}
+.invoice{
+background:#fff;
+width:794px; /* A4 genişlik px */
+min-height:1123px; /* A4 yükseklik px */
+margin:auto;
+padding:40px;
+box-sizing:border-box;
+}
+.logo{font-size:70px;color:#d6001c;font-weight:900;letter-spacing:2px;}
+.header{display:flex;justify-content:space-between;}
+.section{margin-top:20px;}
+.flex{display:flex;gap:20px;justify-content:space-between;}
+.box{border:1px solid #ccc;padding:15px;border-radius:8px;}
+.day-box{border:1px solid #ccc;padding:15px;border-radius:8px;text-align:center;min-width:180px;}
+.day-number{font-size:24px;color:#d6001c;font-weight:bold;}
+table{width:100%;border-collapse:collapse;margin-top:20px;}
+th,td{border:1px solid #ccc;padding:8px;text-align:center;font-size:14px;}
+th{background:#f5f5f5;}
+.total{text-align:center;margin-top:20px;font-size:20px;color:#d6001c;font-weight:bold;}
+input{width:100%;border:none;border-bottom:1px solid #ccc;padding:4px;}
+button{width:100%;padding:14px;background:#d6001c;color:white;border:none;margin-top:20px;font-size:16px;cursor:pointer;}
+select{width:100%;padding:12px;margin-top:20px;}
+</style>
+</head>
+<body>
+
+<div class="invoice" id="pdfContent">
+
+<div class="header">
+<div>
+<div class="logo">AVIS</div>
+Fatura No: <span id="fno"></span><br>
+Rezervasyon No: <span id="rez"></span><br>
+Tarih: <input type="datetime-local">
+</div>
+<div><b>e-Arşiv Fatura</b></div>
+</div>
+
+<hr>
+
+<div class="flex section">
+<div style="flex:2;">
+<b>AVIS OTOMOTİV TİCARET ve SANAYİ A.Ş.</b><br>
+Vergi Dairesi: Büyük Mükellefler V.D.<br>
+Ticaret Sicil No: 459231<br>
+MERSİS: 0649019353100258<br><br>
+
+Müşteri: <input id="musteri" value="İLHAN GENÇ"><br>
+Adres: <input value="YENİ MAHALLESİ E90 KARAYOLU BULVARI"><br><br>
+
+Başlangıç: <input type="date" id="bas" onchange="hesapla()"><br>
+Bitiş: <input type="date" id="bit" onchange="hesapla()">
+</div>
+
+<div class="day-box">
+Kiralama Gün<br>
+<div class="day-number"><span id="gun">0</span> GÜN</div>
+</div>
+</div>
+
+<div class="section box">
+<b>Araç Bilgisi</b><br><br>
+<input id="arac" value="FORD TOURNEO COURIER 2024 1.5 TDCI">
+</div>
+
+<table>
+<tr>
+<th>Günlük</th>
+<th>Gün</th>
+<th>KDV%</th>
+<th>KDV</th>
+<th>Depozito</th>
+<th>Toplam</th>
+</tr>
+<tr>
+<td><input id="gunluk" value="1083.33" oninput="hesapla()"></td>
+<td id="gun2">0</td>
+<td><input id="oran" value="20" oninput="hesapla()"></td>
+<td id="kdv">0</td>
+<td><input id="dep" value="4000" oninput="hesapla()"></td>
+<td id="genel">0</td>
+</tr>
+</table>
+
+<div class="total">
+Genel Toplam: <span id="genel2">0 TL</span>
+</div>
+
+<div style="text-align:center;margin-top:20px;">
+<div id="qr"></div>
+</div>
+
+</div>
+
+<select id="paperSize">
+<option value="a4">A4</option>
+<option value="a5">A5</option>
+<option value="letter">Letter</option>
+</select>
+
+<button onclick="pdfOlustur()">PDF İNDİR</button>
+
+<script>
+
+let faturaNo="2026-"+Math.floor(Math.random()*100000);
+document.getElementById("fno").innerText=faturaNo;
+
+function yeniRez(){
+return "AVIS"+Math.floor(Math.random()*900000+100000);
+}
+document.getElementById("rez").innerText=yeniRez();
+
+function formatTL(x){
+return x.toLocaleString("tr-TR",{minimumFractionDigits:2})+" TL";
+}
+
+function hesapla(){
+let bas=new Date(document.getElementById("bas").value);
+let bit=new Date(document.getElementById("bit").value);
+
+let gun=0;
+if(bit>bas) gun=Math.ceil((bit-bas)/(1000*60*60*24));
+
+document.getElementById("gun").innerText=gun;
+document.getElementById("gun2").innerText=gun;
+
+let gunluk=parseFloat(document.getElementById("gunluk").value)||0;
+let oran=parseFloat(document.getElementById("oran").value)||0;
+let dep=parseFloat(document.getElementById("dep").value)||0;
+
+let ara=gun*gunluk;
+let kdv=ara*oran/100;
+let toplam=ara+kdv+dep;
+
+document.getElementById("kdv").innerText=formatTL(kdv);
+document.getElementById("genel").innerText=formatTL(toplam);
+document.getElementById("genel2").innerText=formatTL(toplam);
+
+document.getElementById("qr").innerHTML="";
+new QRCode(document.getElementById("qr"),{
+text:"Fatura:"+faturaNo+"\nToplam:"+formatTL(toplam),
+width:120,
+height:120
+});
+}
+
+async function pdfOlustur(){
+
+document.getElementById("rez").innerText=yeniRez();
+
+const { jsPDF } = window.jspdf;
+let secilenBoyut=document.getElementById("paperSize").value;
+let pdf=new jsPDF("p","mm",secilenBoyut);
+
+const canvas=await html2canvas(document.getElementById("pdfContent"),{
+scale:2,
+useCORS:true,
+backgroundColor:"#ffffff"
+});
+
+const imgData=canvas.toDataURL("image/jpeg",1.0);
+
+const pageWidth=pdf.internal.pageSize.getWidth();
+const pageHeight=pdf.internal.pageSize.getHeight();
+
+const margin=10;
+const imgWidth=pageWidth-(margin*2);
+const imgHeight=(canvas.height*imgWidth)/canvas.width;
+
+pdf.addImage(imgData,"JPEG",margin,20,imgWidth,imgHeight);
+
+pdf.save("AVIS_E-Arsiv_Fatura.pdf");
+}
+
+hesapla();
+
+</script>
+
+</body>
+</html>
